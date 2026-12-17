@@ -203,6 +203,7 @@
   const LINKS = [
     { id: 'scanner', href: 'scanner.html', label: 'Workbench' },
     { id: 'urlcheck', href: 'urlcheck.html', label: 'URL Intel' },
+    { id: 'quishing', href: 'quishing.html', label: 'QR Check' },
     { id: 'meeting', href: 'meetingguard.html', label: 'Meeting Guard' },
     { id: 'kyc', href: 'kyc.html', label: 'KYC Desk' },
     { id: 'profile', href: 'profile.html', label: 'Vault' }
@@ -269,6 +270,7 @@
         <nav aria-label="Footer">
           <a href="scanner.html">Workbench</a>
           <a href="urlcheck.html">URL Intel</a>
+          <a href="quishing.html">QR Check</a>
           <a href="meetingguard.html">Meeting Guard</a>
           <a href="kyc.html">KYC Desk</a>
           <a href="profile.html">Vault</a>
