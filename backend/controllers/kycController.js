@@ -2,6 +2,7 @@ const KycCase = require('../models/KycCase');
 const { analyzeDocument } = require('../services/kycDocument');
 const { decideLiveness, newChallengeSet } = require('../services/kycLiveness');
 const { scoreVoice } = require('../services/voiceForensics');
+const { scanForQr, summarise } = require('../services/quishingService');
 
 const DOC_TYPES = ['aadhaar', 'pan', 'salary', 'bank'];
 
@@ -34,6 +35,17 @@ const checkDocument = async (req, res) => {
       docType,
       fields
     });
+    // Every uploaded PDF/image is also checked for hidden QR codes (quishing). Best effort: it never blocks the tamper check.
+    try {
+      const qr = await scanForQr(req.file.buffer, { fileName: req.file.originalname });
+      result.quishing = summarise(qr);
+      if (qr.qrCount > 0 && qr.overallVerdict !== 'SAFE') {
+        result.checks.push({ id: 'quishing', label: 'Hidden QR code', status: 'fail', severity: qr.overallVerdict === 'MALICIOUS' ? 'high' : 'medium',
+          detail: `${qr.qrCount} QR code(s) found; overall ${qr.overallVerdict}. ${qr.reasons[0] || ''}`.trim() });
+      }
+    } catch (qrErr) {
+      result.quishing = { qrCount: 0, error: qrErr.code || 'QR_SCAN_FAILED' };
+    }
     await remember(req, {
       kind: 'document', label: req.file.originalname, docType, sha256: result.sha256,
       verdict: result.verdict, score: result.score, summary: result.title,
