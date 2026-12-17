@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Check — VeriShield AI</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 5.500 7v8c0 6.300 4.400 11.500 10.500 13.500C22.100 26.500 26.500 21.300 26.500 15V7L16 3Z' fill='%23928fff'/%3E%3Cpath d='m11 15.500 3.600 3.600L21.500 12' stroke='%23090b0f' stroke-width='2.600' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+  <script src="app.js"></script>
+  <script>VS.requireAuth();</script>
+</head>
+<body>
+
+  <header id="nav"></header>
+  <script>VS.mountNav('quishing');</script>
+
+  <main class="shell">
+    <div class="page-head">
+      <span class="eyebrow eyebrow--accent">Quishing check</span>
+      <h1>Is this QR code safe to scan?</h1>
+      <p>Upload a photo, screenshot or PDF, or use your camera. VeriShield reads every QR code on the server and shows you exactly where each one leads, without ever opening the link.</p>
+    </div>
+
+    <div class="workbench">
+      <section class="card" aria-labelledby="inTitle">
+        <h2 class="card__title" id="inTitle">QR source</h2>
+        <p class="card__sub">PNG, JPG, WebP or PDF, up to 15 MB. Several codes in one file are all checked.</p>
+
+        <input class="sr-only" id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" tabindex="-1" />
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose a QR image or PDF" style="margin-top: 20px;">
+          <div>
+            <strong>Drop a file here or browse</strong>
+            <span>QR image or PDF</span>
+          </div>
+        </div>
+        <div class="file" id="filePreview" hidden style="margin-top: 14px;">
+          <div class="file__meta"><div class="file__name" id="fileName"></div><div class="file__size" id="fileSize"></div></div>
+          <button class="icon-btn" type="button" id="removeFile" aria-label="Remove file">&times;</button>
+        </div>
+
+        <button class="btn btn--primary btn--lg btn--block" id="scanBtn" type="button" style="margin-top: 14px;" disabled>Scan file</button>
+
+        <div class="block">
+          <div class="eyebrow block__title">Or use the camera</div>
+          <video id="cam" playsinline muted hidden style="width:100%; border-radius:12px; background:#000;"></video>
+          <div style="display:flex; gap:10px; margin-top:10px;">
+            <button class="btn" id="camStart" type="button">Start camera</button>
+            <button class="btn btn--primary" id="camSnap" type="button" hidden>Capture &amp; scan</button>
+            <button class="btn" id="camStop" type="button" hidden>Stop</button>
+          </div>
+          <p class="card__sub" id="camMsg" style="margin-top:8px;"></p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="outTitle" aria-live="polite">
+        <h2 class="sr-only" id="outTitle">Result</h2>
+
+        <div class="empty" id="stateEmpty"><div><h3>No QR scanned yet</h3><p>Choose a file or capture a frame. Results appear here.</p></div></div>
+        <div class="scanning" id="stateLoading" hidden><div><div class="scan-doc" style="margin: 0 auto;" aria-hidden="true"></div><h3 style="margin-top: 22px; font-size: 19px;">Reading QR codes…</h3></div></div>
+
+        <div id="stateResult" hidden>
+          <div class="verdict" id="verdict">
+            <div class="verdict__icon" id="verdictIcon"></div>
+            <div><div class="verdict__title" id="verdictTitle"></div><p class="verdict__text" id="verdictText"></p></div>
+          </div>
+          <ul class="findings" id="warnings" style="margin-top:14px;"></ul>
+          <div id="codes"></div>
+          <div class="block">
+            <div class="eyebrow block__title">File SHA-256</div>
+            <div class="hash"><code id="hashValue" style="word-break:break-all; font-size:12.5px;"></code></div>
+          </div>
+          <button class="btn btn--block" id="certBtn" type="button" style="margin-top:14px;">Download evidence certificate</button>
+          <p class="card__sub" id="note" style="margin-top:10px;"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const TONES = { SAFE: 'safe', SUSPICIOUS: 'warn', MALICIOUS: 'danger' };
+      const TYPE_LABEL = { URL: 'Web link', PAYMENT_OR_CRYPTO: 'Payment / crypto', WIFI: 'Wi-Fi', TEXT: 'Text', UNKNOWN: 'Unknown' };
+      const VERDICT_TEXT = {
+        SAFE: ['No red flags found', 'Nothing suspicious was detected. This is not proof the code is genuine: check the address below before you sign in or pay.'],
+        SUSPICIOUS: ['Suspicious: be careful', 'This code has warning signs. Do not open it unless you trust whoever gave it to you.'],
+        MALICIOUS: ['Likely malicious: do not open', 'This code shows strong signs of phishing or a payment trap. Do not open the link or approve any payment.']
+      };
+      let file = null, last = null, stream = null;
+
+      const setState = (n) => { $('stateEmpty').hidden = n !== 'empty'; $('stateLoading').hidden = n !== 'loading'; $('stateResult').hidden = n !== 'result'; };
+      const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+      function setFile(f) {
+        file = f;
+        $('filePreview').hidden = !f; $('dropzone').hidden = !!f; $('scanBtn').disabled = !f;
+        if (f) { $('fileName').textContent = f.name; $('fileSize').textContent = VS.formatBytes(f.size); }
+      }
+      const dz = $('dropzone');
+      dz.addEventListener('click', () => $('fileInput').click());
+      dz.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fileInput').click(); } });
+      ['dragenter', 'dragover'].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.add('is-drag'); }));
+      ['dragleave', 'drop'].forEach((t) => dz.addEventListener(t, (e) => { e.preventDefault(); dz.classList.remove('is-drag'); }));
+      dz.addEventListener('drop', (e) => { if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); });
+      $('fileInput').addEventListener('change', (e) => { if (e.target.files[0]) pick(e.target.files[0]); e.target.value = ''; });
+      $('removeFile').addEventListener('click', () => setFile(null));
+
+      function pick(f) {
+        if (!/^(image\/(png|jpeg|webp)|application\/pdf)$/.test(f.type)) return VS.toast('Unsupported file. Use a PNG, JPG, WebP or PDF.', 'danger');
+        if (f.size > 15 * 1024 * 1024) return VS.toast('That file is over 15 MB.', 'danger');
+        setFile(f);
+      }
+
+      async function scan(blob, name, source) {
+        setState('loading');
+        $('scanBtn').disabled = true;
+        const fd = new FormData();
+        fd.append('file', blob, name);
+        fd.append('source', source);
+        try {
+          const data = await VS.api('/quishing/scan', { method: 'POST', formData: fd });
+          last = data;
+          render(data);
+        } catch (err) {
+          VS.toast(err.message, 'danger');
+          setState(last ? 'result' : 'empty');
+        } finally { $('scanBtn').disabled = !file; }
+      }
+      $('scanBtn').addEventListener('click', () => file && scan(file, file.name, 'upload'));
+
+      /* ---------- Camera ---------- */
+      $('camStart').addEventListener('click', async () => {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
+          $('cam').srcObject = stream; $('cam').hidden = false; await $('cam').play();
+          $('camStart').hidden = true; $('camSnap').hidden = false; $('camStop').hidden = false; $('camMsg').textContent = 'Hold the QR code steady and fill the frame.';
+        } catch (e) { $('camMsg').textContent = 'Camera unavailable or blocked. Use the file picker instead (on phones, it can open the camera).'; }
+      });
+      function stopCam() { if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; $('cam').hidden = true; $('camStart').hidden = false; $('camSnap').hidden = true; $('camStop').hidden = true; }
+      $('camStop').addEventListener('click', stopCam);
+      $('camSnap').addEventListener('click', () => {
+        const v = $('cam'); const c = document.createElement('canvas');
+        c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+        c.toBlob((b) => b && scan(b, 'camera-frame.jpg', 'camera'), 'image/jpeg', 0.92);
+      });
+
+      /* ---------- Result ---------- */
+      function render(r) {
+        const tone = TONES[r.overallVerdict] || 'warn';
+        $('verdict').dataset.tone = tone;
+        $('verdictIcon').innerHTML = VS.icon(r.overallVerdict === 'SAFE' ? 'check' : 'alert');
+        $('verdictTitle').textContent = `${VERDICT_TEXT[r.overallVerdict][0]} (${r.qrCount} QR code${r.qrCount === 1 ? '' : 's'}, risk ${r.overallRiskScore}/100)`;
+        $('verdictText').textContent = VERDICT_TEXT[r.overallVerdict][1];
+        const w = $('warnings'); w.innerHTML = '';
+        (r.warnings || []).forEach((x) => w.appendChild(el('li', '', x.message)));
+        const host = $('codes'); host.innerHTML = '';
+        r.results.forEach((c) => host.appendChild(codeCard(c)));
+        $('hashValue').textContent = r.fileHash;
+        $('note').textContent = r.note || '';
+        setState('result');
+      }
+
+      function codeCard(c) {
+        const t = TONES[c.verdict] || 'warn';
+        const card = el('div', 'block');
+        const head = el('div', 'eyebrow block__title', `QR #${c.index}${c.page > 1 || last.pages > 1 ? ` · page ${c.page}` : ''} · ${TYPE_LABEL[c.payloadType] || c.payloadType}`);
+        // Safe URL Preview: the exact decoded destination, shown as plain text (never a live link).
+        const banner = el('div', 'verdict'); banner.dataset.tone = t; banner.style.marginBottom = '8px';
+        const inner = el('div');
+        inner.appendChild(el('div', 'eyebrow', c.payloadType === 'URL' ? 'This QR code leads to' : 'This QR code contains'));
+        const dest = el('code', '', c.payload); dest.style.cssText = 'display:block; word-break:break-all; font-size:14px; margin:4px 0;';
+        inner.appendChild(dest);
+        const chips = el('div'); chips.style.cssText = 'display:flex; gap:8px; flex-wrap:wrap; align-items:center;';
+        const chip = el('span', 'chip', c.verdict); chip.dataset.tone = t; chips.appendChild(chip);
+        chips.appendChild(el('span', 'chip', `Risk score ${c.riskScore}/100`));
+        if (c.url && c.url.host) chips.appendChild(el('span', 'chip', `Domain: ${c.url.host}`));
+        inner.appendChild(chips);
+        banner.appendChild(inner);
+        const flagBox = el('ul', 'findings');
+        c.flags.forEach((f) => {
+          const li = el('li', '', f.message);
+          if (['critical', 'high'].includes(f.severity)) li.style.fontWeight = '600';
+          flagBox.appendChild(li);
+        });
+        if (!c.flags.length) flagBox.appendChild(el('li', '', c.reasons[0] || 'No red flags found.'));
+        const actions = el('div'); actions.style.cssText = 'display:flex; gap:8px; margin-top:8px;';
+        const copy = el('button', 'btn', 'Copy address'); copy.type = 'button';
+        copy.addEventListener('click', () => VS.copy(c.payload, 'Address copied'));
+        actions.appendChild(copy);
+        card.append(head, banner, flagBox, actions);
+        return card;
+      }
+
+      /* ---------- Evidence certificate (pdfmake) ---------- */
+      $('certBtn').addEventListener('click', () => {
+        if (!last) return;
+        if (typeof pdfMake === 'undefined') return VS.toast('The PDF generator is still loading. Try again in a moment.', 'danger');
+        const color = { SAFE: '#059669', SUSPICIOUS: '#b45309', MALICIOUS: '#e11d48' }[last.overallVerdict];
+        const fill = { SAFE: '#ecfdf5', SUSPICIOUS: '#fffbeb', MALICIOUS: '#fff1f2' }[last.overallVerdict];
+        const banner = (stack, f) => ({ table: { widths: ['*'], body: [[{ fillColor: f, margin: [15, 14, 15, 14], stack }]] }, layout: 'noBorders' });
+        const gap = (h) => ({ text: '', margin: [0, h] });
+        const rows = last.results.map((c) => [
+          { text: `#${c.index}${last.pages > 1 ? ` (p${c.page})` : ''}`, fontSize: 8 },
+          { text: c.payload, fontSize: 8, color: '#0f172a' },
+          { text: TYPE_LABEL[c.payloadType] || c.payloadType, fontSize: 8 },
+          { text: `${c.verdict} (${c.riskScore})`, fontSize: 8, bold: true, color: { SAFE: '#059669', SUSPICIOUS: '#b45309', MALICIOUS: '#e11d48' }[c.verdict] }
+        ]);
+        const doc = {
+          pageSize: 'A4', pageMargins: [40, 40, 40, 40],
+          content: [
+            banner([
+              { text: 'VERISHIELD AI', color: '#a5a3ff', fontSize: 10, bold: true },
+              { text: 'Evidence Certificate', color: '#ffffff', fontSize: 20, bold: true, margin: [0, 4, 0, 0] },
+              { text: 'QR Code & Quishing Analysis', color: '#94a3b8', fontSize: 10, margin: [0, 2, 0, 0] }
+            ], '#0f172a'),
+            gap(10),
+            { table: { widths: [130, '*'], body: [
+              [{ text: 'File scanned', bold: true, color: '#475569' }, { text: last.fileName || 'camera frame' }],
+              [{ text: 'Scanned at', bold: true, color: '#475569' }, { text: new Date(last.scannedAt).toUTCString() }]
+            ] }, layout: 'lightHorizontalLines' },
+            gap(10),
+            banner([
+              { text: 'OVERALL VERDICT', color, fontSize: 9, bold: true },
+              { text: last.overallVerdict, color, fontSize: 16, bold: true, margin: [0, 4, 0, 0] },
+              { text: `Risk score ${last.overallRiskScore}/100 across ${last.qrCount} QR code(s).`, color: '#334155', fontSize: 10, margin: [0, 6, 0, 0] }
+            ], fill),
+            gap(12),
+            { text: 'QR Code & Quishing Analysis', fontSize: 12, bold: true, color: '#0f172a', margin: [0, 0, 0, 5] },
+            { table: { headerRows: 1, widths: [34, '*', 70, 80], body: [
+              ['#', 'Decoded URL / payload', 'Type', 'Verdict (risk)'].map((t) => ({ text: t, bold: true, fontSize: 8, fillColor: '#f1f5f9' })), ...rows
+            ] }, layout: 'lightHorizontalLines' },
+            gap(8),
+            { text: 'Reasons', fontSize: 11, bold: true, margin: [0, 0, 0, 4] },
+            { ul: last.reasons.length ? last.reasons : ['No red flags were found.'], fontSize: 9, color: '#334155' },
+            gap(10),
+            banner([
+              { text: 'FILE SHA-256', fontSize: 9, bold: true, color: '#475569' },
+              { text: last.fileHash, fontSize: 9, bold: true, color: '#0f172a', margin: [0, 4, 0, 0] }
+            ], '#f1f5f9'),
+            gap(10),
+            { text: 'Decoded links were analysed without being opened. SAFE means no red flags were found and does not prove a QR code is genuine. Verdicts are heuristic indicators; verify independently before acting.', fontSize: 8, color: '#94a3b8' }
+          ]
+        };
+        pdfMake.createPdf(doc).download(`VeriShield_QR_Certificate_${Date.now()}.pdf`);
+      });
+    })();
+  </script>
+</body>
+</html>

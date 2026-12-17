@@ -8,6 +8,7 @@ const scanRoutes = require('./routes/scanRoutes');
 const urlRoutes = require('./routes/urlRoutes');
 const meetingRoutes = require('./routes/meetingRoutes');
 const kycRoutes = require('./routes/kycRoutes');
+const quishingRoutes = require('./routes/quishingRoutes');
 
 const app = express();
 
@@ -22,6 +23,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/scan', scanRoutes);
 app.use('/api/meeting', meetingRoutes);
 app.use('/api/kyc', kycRoutes);
+app.use('/api/quishing', quishingRoutes);
 
 app.get('/', (req, res) => {
   res.json({ status: 'VeriShield AI v2.0 Backend is running!' });
