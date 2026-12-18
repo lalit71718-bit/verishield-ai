@@ -33,6 +33,14 @@ FraudScope checks documents, images, video, text and links for signs of tamperin
 - Three-tier verdict (Safe, Suspicious, Phishing) with a trust score, a scam-risk score and reasons.
 - Checks the domain against a list of known platforms, and looks for scam keywords and hyphen-stuffed lookalike domains.
 
+### QR check (quishing detection)
+- Upload a PNG, JPG, WebP or PDF (up to 15 MB), or capture a frame with the camera. Sign-in required.
+- Every QR code is decoded on the server and the decoded link is never opened or fetched.
+- Flags link shorteners, hidden redirects, lookalike brand domains, payment and crypto requests and overlapping or distorted codes.
+- Verdicts are SAFE, SUSPICIOUS or MALICIOUS with reasons. SAFE means no red flags were found, not that a code is proven genuine.
+- Shows the exact destination before you click, and offers a PDF evidence certificate with the file SHA-256.
+- KYC document uploads are also checked for hidden QR codes.
+
 ### Live Deepfake Meeting Guard
 - Open `meetingguard.html`, pick **Call window** (share your Zoom, Meet or Teams tab), **My camera** or **Demo**, and press **Start guard**.
 - A face-landmark AI model (Google MediaPipe Face Landmarker) runs **inside the browser**. Video and images are never uploaded; only a small vector of numbers is sent to `POST /api/meeting/analyze`.
@@ -208,9 +216,12 @@ verishield-ai/
 │   ├── controllers/
 │   │   ├── authController.js      Register, login, profile
 │   │   ├── scanController.js      File and text scans, scan history
+│   │   ├── quishingController.js  QR scans and QR history
 │   │   └── urlController.js       URL checks and URL history
 │   ├── services/
 │   │   ├── imageForensics.js      Image container and metadata analysis
+│   │   ├── quishingService.js     QR decoding and risk checks
+│   │   ├── urlSafety.js           URL rules shared by URL intel and QR check
 │   │   └── aiDetector.js          Optional Sightengine detection model
 │   ├── middleware/                JWT auth (required and optional), uploads
 │   ├── models/                    User, Scan, UrlScan
@@ -222,6 +233,7 @@ verishield-ai/
     ├── auth.html                  Sign in and registration
     ├── scanner.html               Forensic workbench (sign-in required)
     ├── urlcheck.html              URL intel (public)
+    ├── quishing.html              QR check (sign-in required)
     └── profile.html               Evidence vault (sign-in required)
 ```
 
@@ -286,6 +298,8 @@ Base URL: `http://localhost:5000/api`. Protected routes expect `Authorization: B
 | POST | `/scan/text` | yes | Scan pasted text |
 | GET | `/scan/history` | yes | The user's saved scans |
 | POST | `/url/check` | optional | Check a link; saved to the account when signed in |
+| POST | `/quishing/scan` | yes | Scan an image or PDF for QR codes (form field `file`) |
+| GET | `/quishing/history` | yes | The user's saved QR scans |
 | GET | `/url/history` | yes | The user's saved link checks |
 
 ---
