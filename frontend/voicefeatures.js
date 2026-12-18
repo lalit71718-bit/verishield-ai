@@ -1,4 +1,4 @@
-/* VeriShield AI — voice forensics feature extractor.
+/* FraudScope — voice forensics feature extractor.
    Pure JavaScript with no DOM or Node dependencies, so the browser (voice check page)
    and the Node test runner use exactly the same code.
    Input: mono samples (Float32Array, -1..1) and the sample rate.

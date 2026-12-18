@@ -1,4 +1,4 @@
-# Render Blueprint: hosts the VeriShield backend (Node + Express).
+# Render Blueprint: hosts the FraudScope backend (Node + Express).
 # Dashboard: New > Blueprint > pick this repo. Then set the two secret values below.
 services:
   - type: web

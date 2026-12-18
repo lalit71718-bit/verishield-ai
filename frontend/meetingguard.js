@@ -1,4 +1,4 @@
-/* VeriShield AI — Live Deepfake Meeting Guard.
+/* FraudScope — Live Deepfake Meeting Guard.
    Runs Google's MediaPipe Face Landmarker (478 3D landmarks + 52 blendshapes) on the
    video inside this browser, turns the face's behaviour into a handful of numeric
    features, and asks the backend (/api/meeting/analyze) to fuse them into a verdict.
@@ -403,7 +403,7 @@ function offlineEstimate(f) {
     level, tone, score, confidence: Math.min(60, Math.round(f.observedSeconds)),
     title: level === 'FACE_SWAP_LIKELY' ? 'Face-swap likely' : level === 'CAUTION' ? 'Be careful' : level === 'CALIBRATING' ? 'Calibrating' : 'No face-swap signs',
     summary: 'Scoring server unreachable, showing a basic on-device estimate.',
-    signals: [], advice: ['Start the VeriShield backend for the full analysis.'], offline: true
+    signals: [], advice: ['Start the FraudScope backend for the full analysis.'], offline: true
   };
 }
 

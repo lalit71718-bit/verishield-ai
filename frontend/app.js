@@ -1,4 +1,4 @@
-/* VeriShield AI — shared client helpers (session, API, nav, toasts, gauges).
+/* FraudScope — shared client helpers (session, API, nav, toasts, gauges).
    Loaded synchronously in <head> so the theme and auth guard apply before paint. */
 (function () {
   'use strict';
@@ -146,7 +146,7 @@
     try {
       res = await fetch(API_BASE + path, { method, headers, body: payload });
     } catch (e) {
-      const err = new Error("Can't reach the VeriShield server. Make sure the backend is running, then try again.");
+      const err = new Error("Can't reach the FraudScope server. Make sure the backend is running, then try again.");
       err.status = 0;
       throw err;
     }
@@ -227,7 +227,7 @@
     host.className = 'nav';
     host.innerHTML = `
       <div class="shell nav__inner">
-        <a class="brand" href="index.html" aria-label="VeriShield AI home">${LOGO}<span>VeriShield <em>AI</em></span></a>
+        <a class="brand" href="index.html" aria-label="FraudScope home">${LOGO}<span>FraudScope</span></a>
         <button class="icon-btn nav__toggle" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Toggle menu">${icon('menu')}</button>
         <nav class="nav__links" id="navLinks" aria-label="Primary">
           ${links}
@@ -266,7 +266,7 @@
     host.className = 'footer';
     host.innerHTML = `
       <div class="shell footer__inner">
-        <span>VeriShield AI — verdicts are heuristic indicators, not legal proof. Verify independently before you act.</span>
+        <span>FraudScope — verdicts are heuristic indicators, not legal proof. Verify independently before you act.</span>
         <nav aria-label="Footer">
           <a href="scanner.html">Workbench</a>
           <a href="urlcheck.html">URL Intel</a>

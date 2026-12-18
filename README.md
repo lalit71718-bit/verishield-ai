@@ -1,6 +1,6 @@
-# 🛡️ VeriShield AI
+# 🛡️ FraudScope
 
-VeriShield AI checks documents, images, video, text and links for signs of tampering or fraud, and keeps a SHA-256 fingerprinted record of every verdict in a personal vault.
+FraudScope checks documents, images, video, text and links for signs of tampering or fraud, and keeps a SHA-256 fingerprinted record of every verdict in a personal vault.
 
 **Live site:** https://verishield-ai-web.vercel.app
 

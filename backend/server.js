@@ -26,7 +26,7 @@ app.use('/api/kyc', kycRoutes);
 app.use('/api/quishing', quishingRoutes);
 
 app.get('/', (req, res) => {
-  res.json({ status: 'VeriShield AI v2.0 Backend is running!' });
+  res.json({ status: 'FraudScope v2.0 Backend is running!' });
 });
 
 const PORT = process.env.PORT || 5000;

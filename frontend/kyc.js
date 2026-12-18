@@ -1,4 +1,4 @@
-/* VeriShield AI — KYC & loan fraud desk.
+/* FraudScope — KYC & loan fraud desk.
    Three checks: document tamper check, video-KYC liveness, voice-clone check.
    Faces and voices are analysed in this browser; only numbers (and the document you choose
    to upload) go to the backend at /api/kyc/*. */

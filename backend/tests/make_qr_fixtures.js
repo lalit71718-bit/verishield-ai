@@ -23,7 +23,7 @@ async function pdfOf(pngs, name) {
   const pageIds = pngs.map((_, i) => 4 + i * 3);
   obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
   obj(2, `<< /Type /Pages /Kids [${pageIds.map((i) => `${i} 0 R`).join(' ')}] /Count ${pngs.length} >>`);
-  obj(3, '<< /Producer (VeriShield fixture) >>');
+  obj(3, '<< /Producer (FraudScope fixture) >>');
   for (let i = 0; i < pngs.length; i++) {
     const jpg = await sharp(pngs[i]).jpeg({ quality: 92 }).toBuffer(); const m = await sharp(jpg).metadata();
     const id = 4 + i * 3; const w = 500, h = Math.round(500 * m.height / m.width);
