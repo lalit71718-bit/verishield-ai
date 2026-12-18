@@ -193,6 +193,12 @@ Verdicts come from rule-based checks on file structure, metadata and wording, pl
 
 ---
 
+## Algorithms and techniques
+
+[**FraudScope: Algorithms and Techniques (PDF)**](docs/FraudScope_Algorithms.pdf): what each technique is, where and why it is used, how it works in the code, its limits, and a glossary.
+
+---
+
 ## Tech stack
 
 | Layer | Technology |
