@@ -1,4 +1,5 @@
 require('dotenv').config();
+require('./telemetry'); // before express and mongoose
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');

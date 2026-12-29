@@ -9,6 +9,11 @@
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.65",
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/instrumentation-express": "^0.75.0",
+    "@opentelemetry/instrumentation-http": "^0.303.0",
+    "@opentelemetry/instrumentation-mongodb": "^0.80.0",
+    "@opentelemetry/sdk-node": "^0.303.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.6",
     "dotenv": "^16.4.5",

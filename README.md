@@ -291,6 +291,26 @@ Create a free account at [sightengine.com](https://sightengine.com), copy the AP
 
 ---
 
+### Monitoring (optional)
+
+The backend can send traces, metrics and its error messages with OpenTelemetry (OTLP over HTTP). It is off until `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS` are set in `backend/.env` or at the host (see `backend/.env.example`). The key is a secret and never belongs in the repository. Addresses of visitors, names, emails, passwords and uploaded content are not added to the traces.
+
+**Testing the monitoring.** `backend/tests/fault_drill.js` makes normal traffic and can switch on one controlled fault: a scoring rule arrives empty, so file and text checks fail with status 500 until the fault is stopped. Nothing is saved wrongly or deleted. The switch is off by default, needs access to the server (a file named in `FAULT_DRILL_FILE`), and never works with `NODE_ENV=production`. Use a test database.
+
+```bash
+node tests/fault_drill.js traffic 45
+```
+
+```bash
+node tests/fault_drill.js start
+```
+
+```bash
+node tests/fault_drill.js stop
+```
+
+---
+
 ## API
 
 Base URL: `http://localhost:5000/api`. Protected routes expect `Authorization: Bearer <token>`.

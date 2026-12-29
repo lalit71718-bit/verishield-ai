@@ -3,6 +3,8 @@ const fs = require('fs');
 const Scan = require('../models/Scan');
 const { analyzeImage } = require('../services/imageForensics');
 const { detectAiImage } = require('../services/aiDetector');
+const { scoringRules } = require('../services/faultDrill');
+const { step } = require('../telemetry');
 
 const buildForensicResult = (seedBuffer, contentName, mediaType, options = {}) => {
   const sha256Hash = crypto.createHash('sha256').update(seedBuffer).digest('hex');
@@ -73,9 +75,10 @@ const buildForensicResult = (seedBuffer, contentName, mediaType, options = {}) =
     'fake'
   ];
 
-  const matchedSignatures = aiAndTamperSignatures.filter(sig =>
-    lowerContent.includes(sig) || lowerName.includes(sig)
-  );
+  const matchedSignatures = scoringRules(aiAndTamperSignatures).filter(sig => {
+    const phrase = sig.toLowerCase();
+    return lowerContent.includes(phrase) || lowerName.includes(phrase);
+  });
 
   // 2. Real Structural & Metadata Inspection by Media Type
   if (mediaType === 'pdf') {
@@ -340,9 +343,9 @@ const scanMedia = async (req, res) => {
       ? await detectAiImage(fileBuffer, uploadedFile.originalname, mime)
       : null;
 
-    const result = buildForensicResult(fileBuffer, uploadedFile.originalname, mediaType, detection
+    const result = step('fraud scoring', { 'fraudscope.media_type': mediaType }, () => buildForensicResult(fileBuffer, uploadedFile.originalname, mediaType, detection
       ? { detectorScore: detection.score, detectorName: detection.name }
-      : {});
+      : {}));
 
     let savedScan = null;
     try {
@@ -380,7 +383,7 @@ const scanText = async (req, res) => {
 
     const textBuffer = Buffer.from(textContent, 'utf-8');
     const snippetName = `Text Snippet (${textContent.trim().substring(0, 24)}...)`;
-    const result = buildForensicResult(textBuffer, snippetName, 'text');
+    const result = step('fraud scoring', { 'fraudscope.media_type': 'text' }, () => buildForensicResult(textBuffer, snippetName, 'text'));
 
     let savedScan = null;
     try {
